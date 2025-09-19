@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Planner - Your Personal Learning Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --gradient-dark: linear-gradient(135deg, #1a1c29 0%, #2d3561 100%);
+        }
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Dark mode styles */
+        .dark {
+            background: var(--gradient-dark);
+        }
+
+        .dark .bg-white {
+            background-color: #1f2937;
+        }
+
+        .dark .text-gray-800 {
+            color: #f3f4f6;
+        }
+
+        .dark .text-gray-600 {
+            color: #9ca3af;
+        }
+
+        .dark .bg-gray-50 {
+            background-color: #111827;
+        }
+
+        .dark .border-gray-200 {
+            border-color: #374151;
+        }
+
+        .dark .agent-message {
+            background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+            color: #f3f4f6;
+        }
+
+        .dark input {
+            background-color: #374151;
+            color: #f3f4f6;
+            border-color: #4b5563;
+        }
+
+        .dark input::placeholder {
+            color: #9ca3af;
+        }
+
+        /* Background animation */
+        .animated-bg {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Message animations */
+        @keyframes slideInLeft {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .slide-in-left {
+            animation: slideInLeft 0.3s ease-out;
+        }
+
+        .slide-in-right {
+            animation: slideInRight 0.3s ease-out;
+        }
+
+        /* Typing indicator animation */
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .typing-dot {
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        /* Message bubble styles */
+        .message-bubble {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .message-bubble:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .user-message {
+            background: var(--gradient-3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .user-message::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .agent-message {
+            background: linear-gradient(135deg, #f6f8fb 0%, #e9ecef 100%);
+        }
+
+        /* Button animations */
+        .send-button {
+            background: var(--gradient-3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .send-button:active {
+            transform: scale(0.95);
+        }
+
+        .send-button::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .send-button:active::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* Custom scrollbar */
+        #chat-history::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #chat-history::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+
+        #chat-history::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        #chat-history::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Avatar glow effect */
+        .avatar-glow {
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(102, 126, 234, 0.8); }
+        }
+
+        /* Markdown styles */
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            font-weight: 600;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-content h1 { font-size: 1.5rem; }
+        .markdown-content h2 { font-size: 1.25rem; }
+        .markdown-content h3 { font-size: 1.1rem; }
+
+        .markdown-content p {
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-content ul, .markdown-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-content code {
+            background-color: rgba(0, 0, 0, 0.1);
+            padding: 0.125rem 0.25rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+        }
+
+        .markdown-content pre {
+            background-color: rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-content a {
+            color: #3b82f6;
+            text-decoration: underline;
+        }
+
+        .markdown-content a:hover {
+            color: #2563eb;
+        }
+
+        /* Floating action buttons */
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+    </style>
+</head>
+<body class="animated-bg min-h-screen transition-all duration-300">
+    <div class="min-h-screen backdrop-blur-md bg-white/90 dark:bg-gray-900/90 transition-all duration-300">
+        <!-- Header -->
+        <header class="bg-white dark:bg-gray-800 shadow-lg border-b border-gray-200 dark:border-gray-700 transition-all duration-300">
+            <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800 dark:text-white">AI Study Planner</h1>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Your Personal Learning Assistant</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <!-- Clear Chat Button -->
+                    <button id="clear-chat" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Clear Chat">
+                        <svg class="w-5 h-5 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                    <!-- Dark Mode Toggle -->
+                    <button id="theme-toggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <svg id="theme-light" class="w-5 h-5 text-gray-600 dark:text-gray-300 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        <svg id="theme-dark" class="w-5 h-5 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat Container -->
+        <div class="max-w-5xl mx-auto flex flex-col" style="height: calc(100vh - 80px);">
+            <!-- Chat History -->
+            <main id="chat-history" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Welcome Message -->
+                <div class="flex items-start space-x-3 slide-in-left">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0 avatar-glow">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">AI Assistant</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">just now</span>
+                        </div>
+                        <div class="message-bubble agent-message rounded-2xl px-4 py-3 max-w-lg">
+                            <div class="markdown-content">
+                                👋 Hello! I'm your AI Study Planner. I can help you:
+                                <ul>
+                                    <li>Create personalized study plans</li>
+                                    <li>Explain complex topics</li>
+                                    <li>Search for learning resources</li>
+                                    <li>Answer your questions</li>
+                                </ul>
+                                What would you like to study today?
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Input Area -->
+            <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-4 transition-all duration-300">
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex items-end space-x-3">
+                        <div class="flex-1 relative">
+                            <textarea
+                                id="user-input"
+                                class="w-full p-3 pr-12 border-2 border-gray-200 dark:border-gray-600 rounded-2xl resize-none focus:outline-none focus:border-purple-500 dark:focus:border-purple-400 transition-all duration-200"
+                                placeholder="Type your message... (Shift+Enter for new line)"
+                                rows="1"
+                                style="max-height: 120px;"
+                            ></textarea>
+                            <button id="emoji-btn" class="absolute right-3 bottom-3 text-gray-400 hover:text-gray-600 transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <button
+                            id="send-btn"
+                            class="send-button px-6 py-3 text-white rounded-2xl font-semibold flex items-center space-x-2 min-w-[100px] justify-center"
+                        >
+                            <span id="send-text">Send</span>
+                            <svg id="send-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            <div id="send-spinner" class="spinner hidden"></div>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between mt-2">
+                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                            <span id="char-count">0</span> / 1000 characters
+                        </div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                            Press <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded">Enter</kbd> to send
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+        <!-- Floating Action Buttons -->
+        <div id="scroll-to-bottom" class="fab bg-gradient-to-r from-purple-500 to-pink-500 text-white hidden">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        // Initialize marked for markdown parsing
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        // DOM Elements
+        const chatHistory = document.getElementById('chat-history');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const sendText = document.getElementById('send-text');
+        const sendIcon = document.getElementById('send-icon');
+        const sendSpinner = document.getElementById('send-spinner');
+        const charCount = document.getElementById('char-count');
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeLightIcon = document.getElementById('theme-light');
+        const themeDarkIcon = document.getElementById('theme-dark');
+        const clearChatBtn = document.getElementById('clear-chat');
+        const scrollToBottomBtn = document.getElementById('scroll-to-bottom');
+
+        // State
+        let isTyping = false;
+        let messageHistory = [];
+
+        // Dark mode toggle
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            themeLightIcon.classList.toggle('hidden', !isDark);
+            themeDarkIcon.classList.toggle('hidden', isDark);
+        }
+
+        // Initialize theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            themeLightIcon.classList.remove('hidden');
+            themeDarkIcon.classList.add('hidden');
+        }
+
+        themeToggle.addEventListener('click', toggleTheme);
+
+        // Auto-resize textarea
+        userInput.addEventListener('input', () => {
+            userInput.style.height = 'auto';
+            userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+            charCount.textContent = userInput.value.length;
+        });
+
+        // Format timestamp
+        function formatTime(date) {
+            return date.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+        }
+
+        // Add message to chat
+        function addMessage(sender, text, isMarkdown = false) {
+            const messageDiv = document.createElement('div');
+            const timestamp = formatTime(new Date());
+            
+            if (sender === 'user') {
+                messageDiv.className = 'flex items-start justify-end space-x-3 slide-in-right';
+                messageDiv.innerHTML = `
+                    <div class="flex-1 flex flex-col items-end">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">${timestamp}</span>
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">You</span>
+                        </div>
+                        <div class="message-bubble user-message rounded-2xl px-4 py-3 max-w-lg text-white">
+                            ${text}
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                `;
+            } else {
+                const processedText = isMarkdown ? marked.parse(text) : text;
+                messageDiv.className = 'flex items-start space-x-3 slide-in-left';
+                messageDiv.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0 avatar-glow">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">AI Assistant</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">${timestamp}</span>
+                        </div>
+                        <div class="message-bubble agent-message rounded-2xl px-4 py-3 max-w-lg">
+                            <div class="markdown-content">${processedText}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            chatHistory.appendChild(messageDiv);
+            messageHistory.push({ sender, text, timestamp });
+            scrollToBottom();
+        }
+
+        // Show typing indicator
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'flex items-start space-x-3 slide-in-left';
+            typingDiv.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0 avatar-glow">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center space-x-2 mb-1">
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">AI Assistant</span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">typing...</span>
+                    </div>
+                    <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl px-4 py-3 inline-flex items-center space-x-1">
+                        <div class="typing-dot w-2 h-2 bg-gray-500 rounded-full"></div>
+                        <div class="typing-dot w-2 h-2 bg-gray-500 rounded-full"></div>
+                        <div class="typing-dot w-2 h-2 bg-gray-500 rounded-full"></div>
+                    </div>
+                </div>
+            `;
+            chatHistory.appendChild(typingDiv);
+            scrollToBottom();
+        }
+
+        // Remove typing indicator
+        function removeTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            setTimeout(() => {
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }, 100);
+        }
+
+        // Check if scrolled to bottom
+        chatHistory.addEventListener('scroll', () => {
+            const isAtBottom = chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight < 100;
+            scrollToBottomBtn.classList.toggle('hidden', isAtBottom);
+        });
+
+        // Scroll to bottom button
+        scrollToBottomBtn.addEventListener('click', scrollToBottom);
+
+        // Send message
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (message === '' || isTyping) return;
+
+            isTyping = true;
+            addMessage('user', message);
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            charCount.textContent = '0';
+
+            // Update button state
+            sendText.textContent = 'Sending';
+            sendIcon.classList.add('hidden');
+            sendSpinner.classList.remove('hidden');
+            sendBtn.disabled = true;
+
+            // Show typing indicator
+            setTimeout(() => showTypingIndicator(), 300);
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message }),
+                });
+
+                const data = await response.json();
+                
+                // Remove typing indicator
+                removeTypingIndicator();
+
+                if (data.response) {
+                    // Add AI response with markdown support
+                    addMessage('agent', data.response, true);
+                } else if (data.error) {
+                    addMessage('agent', `⚠️ Error: ${data.error}`, false);
+                } else {
+                    addMessage('agent', '⚠️ Unexpected response from server. Please try again.', false);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                removeTypingIndicator();
+                addMessage('agent', '⚠️ Sorry, something went wrong. Please check your connection and try again.', false);
+            } finally {
+                // Reset button state
+                isTyping = false;
+                sendText.textContent = 'Send';
+                sendIcon.classList.remove('hidden');
+                sendSpinner.classList.add('hidden');
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        // Clear chat
+        clearChatBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear the chat history?')) {
+                chatHistory.innerHTML = '';
+                messageHistory = [];
+                // Re-add welcome message
+                const welcomeMessage = `
+                    <div class="flex items-start space-x-3 slide-in-left">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0 avatar-glow">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">AI Assistant</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">just now</span>
+                            </div>
+                            <div class="message-bubble agent-message rounded-2xl px-4 py-3 max-w-lg">
+                                <div class="markdown-content">
+                                    👋 Chat cleared! How can I help you with your studies today?
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                chatHistory.innerHTML = welcomeMessage;
+            }
+        });
+
+        // Event listeners
+        sendBtn.addEventListener('click', sendMessage);
+
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Focus input on load
+        userInput.focus();
+    </script>
+</body>
+</html>
