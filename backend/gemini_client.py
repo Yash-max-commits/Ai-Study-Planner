@@ -41,7 +41,7 @@ def perform_web_search(query: str, max_results: int = 6) -> List[Dict[str, str]]
 class GeminiClient:
     """Gemini AI client with optional web search integration."""
 
-    def __init__(self, model_name: str = "gemini-1.5-flash"):
+    def __init__(self, model_name: str = "gemini-2.5-flash"):  # Changed default here
         self.model_name = model_name
         self.chat = None
 
