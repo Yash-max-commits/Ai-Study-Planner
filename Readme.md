@@ -1,104 +1,127 @@
-# 📚 AI Study Planner
+# 🧠 AI Study Planner
 
-Your personal AI-powered learning assistant that helps you create study plans, track progress, and get instant answers with the help of Google Gemini AI.
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=for-the-badge&logo=flask&logoColor=white)
+![Gemini AI](https://img.shields.io/badge/Gemini-2.5%20Flash-8E75B2?style=for-the-badge&logo=google-gemini&logoColor=white)
+![React Native](https://img.shields.io/badge/React_Native-Expo-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TailwindCSS](https://img.shields.io/badge/Tailwind-CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+
+**Your personal AI-powered learning assistant.**
+Creates personalized study schedules, tracks progress, and answers academic questions using Google's Gemini 2.5 Flash model—integrated with a real-time web search for up-to-date exam info.
 
 ---
 
-## 🚀 Features
+## 🏗️ Architecture
 
-### 🔹 Web App
-- AI-powered chatbot for study assistance
-- Clean UI with dark/light mode toggle
-- Markdown support in responses
-- Typing indicators, animations, and chat history
-- Responsive design with TailwindCSS
+A **Client-Server-AI** architecture connecting a Flask backend to both Mobile (React Native) and Web (HTML/JS) interfaces.
 
-### 🔹 Mobile App (React Native + Expo)
-- Cross-platform (Android + iOS + Web)
-- Drawer navigation with expandable menus
-- Interactive chat interface with AI
-- Future support for user authentication & study tracking
+```mermaid
+graph TD
+    User((User))
+    
+    subgraph Frontend
+        Mobile[📱 Mobile App]
+        Web[💻 Web Dashboard]
+    end
 
-### 🔹 Backend (Flask + Gemini API)
-- REST API (`/api/chat`) for AI responses
-- DuckDuckGo search integration for web results
-- CORS enabled (works for both web & mobile)
-- Secure `.env` configuration
+    subgraph Backend
+        API[Flask REST API]
+        RAG[🔍 Search Engine]
+        LLM[✨ Gemini 2.5 Flash]
+    end
+
+    User --> Mobile
+    User --> Web
+    Mobile & Web -->|JSON /api/chat| API
+    API -->|Query| RAG
+    RAG -->|Context| API
+    API -->|Prompt + Context| LLM
+    LLM -->|Response| API
+```
+
+👉 **[View Full Architecture Docs](docs/ARCHITECTURE.md)** — *Deep dive into data flow, state management, and component map.*
+
+---
+
+## 🚀 Key Features
+
+*   **✨ Intelligent Planning:** Generates structured study roadmaps (Basic → Intermediate → Advanced).
+*   **🔍 RAG-Lite Search:** Prefixes queries with `search:` to fetch real-time data from DuckDuckGo before generating an answer.
+*   **📱 Cross-Platform:** 
+    *   **Mobile:** React Native (Expo) with animated chat UI and drawer navigation.
+    *   **Web:** Responsive TailwindCSS dashboard with dark mode.
+*   **⚡ Animated UI:** Custom typing indicators, particle backgrounds, and glassmorphism effects.
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Frontend (Web):** HTML, TailwindCSS, JavaScript  
-- **Frontend (App):** React Native (Expo, React Navigation)  
-- **Backend:** Python, Flask, Google Generative AI, DuckDuckGo Search API  
-- **Other Tools:** dotenv, CORS, Git, GitHub  
+| Component | Technology | Role |
+| :--- | :--- | :--- |
+| **Backend** | **Flask** (Python) | REST API & Template Rendering |
+| **AI Engine** | **Google Gemini 2.5 Flash** | Core Reasoning & Generation |
+| **Search** | **DuckDuckGo** | Real-time Knowledge Retrieval |
+| **Mobile** | **React Native + Expo** | iOS/Android App |
+| **Web** | **HTML5 + TailwindCSS** | Web Interface |
 
 ---
 
-## 📂 Project Structure
+## ⚡ Quick Start
 
-study-planner/
-├── backend/
-│ ├── app.py # Flask backend
-│ ├── gemini_client.py # Gemini AI client
-│ ├── requirements.txt # Backend dependencies
-│ └── .env # API keys (not pushed to GitHub)
-│
-├── frontend/ # React Native (Expo) app
-│ ├── src/
-│ │ ├── screens/ # Screens (Home, Chat, etc.)
-│ │ ├── components/ # Reusable UI components
-│ │ ├── navigation/ # Navigation setup
-│ │ ├── hooks/ # Custom hooks
-│ │ └── utils/ # Helpers
-│ ├── App.js
-│ └── package.json
-│
-├── templates/ # Web app frontend
-│ └── index.html
-│
-├── static/ # Static assets for web
-│
-├── .gitignore
-└── README.md
+### 1. Backend Setup
 
-
-## ⚙️ Setup Instructions
-
-### 🔧 Backend
 ```bash
-cd backend
+# Clone the repository
+git clone https://github.com/yourusername/study-planner.git
+cd study-planner
+
+# Create virtual environment
 python -m venv venv
-source venv/bin/activate   # on Windows: venv\Scripts\activate
+source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
-flask run
 
-📱 Mobile App
-cd frontend
+# Configure Environment
+# Create a .env file in backend/ folder:
+# GEMINI_API_KEY=your_api_key_here
+
+# Run Server
+python backend/app.py
+```
+
+### 2. Mobile App Setup
+
+```bash
+cd Frontend
 npm install
-npm start   # or: expo start
-🌐 Web App
-Simply open http://localhost:5000 after running Flask.
+npx expo start
+```
 
-🔑 Environment Variables
-Create a .env file inside backend/:
-GEMINI_API_KEY=your_google_gemini_api_key
+---
 
-📸 Screenshots
-(Add your screenshots here for Web and Mobile UI to impress recruiters)
+## 🔌 API Reference
 
-📈 Future Improvements
-✅ User authentication (login/logout, JWT)
+### Chat Endpoint
 
-✅ Database integration for storing study history
+**POST** `/api/chat`
 
-✅ Progress tracking with charts
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `message` | `string` | User's question or command. Prefix with `search:` to trigger web search. |
 
-✅ Cloud deployment (Render/Heroku + Vercel/Netlify/Expo Go)
+**Response:**
 
-🤝 Contributing
-Pull requests are welcome! For major changes, please open an issue first to discuss.
+```json
+{
+  "response": "**Study Plan:**\n1. Week 1: Basics..."
+}
+```
 
-📜 License
-MIT License © 2025 Yashaswi Saurabh
+---
+
+## 💡 Interview Talking Points for Recruiters
+
+I built this project to demonstrate full-stack engineering with modern AI integration.
+
+👉 **[Read My Engineering Decisions](docs/INTERVIEW_TALKING_POINTS.md)** — *Detailed breakdown of why I chose Flask, how I engineered the system prompts, and how I solved cross-platform CORS issues.*
